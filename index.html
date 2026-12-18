@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <title>潮流实验室 · Power Flow Lab</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="assets/mark.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <img src="assets/mark.svg" alt="" width="38" height="38" />
+        <h1>潮流实验室</h1>
+        <span class="wordmark">Power Flow Lab</span>
+        <div class="push"></div>
+        <button id="guide" data-icon="book">概念手册</button>
+        <button id="reset" data-icon="reset">重置</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="controls card" aria-label="实验条件">
+        <div class="segment" aria-label="算例">
+          <button data-case="9">IEEE 9</button><button data-case="14">IEEE 14</button>
+        </div>
+        <div class="load">
+          <label for="load">负荷水平</label
+          ><input id="load" type="range" min="50" max="160" value="100" /><output
+            id="percent"
+            for="load"
+          ></output>
+        </div>
+        <label class="cut">N−1 断线<select id="cut"></select></label>
+        <label class="switch"><input type="checkbox" id="limits" checked />无功限值</label>
+        <button id="demo" class="primary" data-icon="bolt">越限示例</button>
+      </section>
+      <div class="panels">
+        <section class="card topo">
+          <div class="title">
+            <h2 data-icon="nodes">电网拓扑</h2>
+            <span id="status" role="status"></span>
+            <div class="push"></div>
+            <button id="motion"></button>
+          </div>
+          <div class="metrics">
+            <div>总负荷<b id="mw"></b></div>
+            <div>有功网损<b id="loss"></b></div>
+            <div>最低电压<b id="minV"></b></div>
+          </div>
+          <div class="map">
+            <canvas id="network" aria-label="电网拓扑，节点标出编号及电压，数据详见下表"></canvas>
+            <div id="tooltip" hidden></div>
+            <div id="warning" hidden></div>
+          </div>
+          <div class="legend">
+            <div>
+              电压 <span class="unit">pu</span> <span class="scale">0.94 <i></i> 1.10</span>
+            </div>
+            <div>
+              <span class="key ref"></span>平衡<span class="key pv"></span>PV<span
+                class="key pq"
+              ></span
+              >PQ
+            </div>
+            <div><span class="arrow">⟶</span> 有功 <span class="unit">MW</span></div>
+          </div>
+        </section>
+        <section class="card iteration">
+          <div class="title">
+            <h2 data-icon="pulse">牛顿迭代</h2>
+            <div class="push"></div>
+            <div class="steps">
+              <button id="prev" aria-label="上一步" data-icon="left"></button><span id="step"></span
+              ><button id="next" aria-label="下一步" data-icon="right"></button>
+            </div>
+            <button id="replay"></button>
+          </div>
+          <div id="chartBody">
+            <div class="row">
+              <h3>最大失配量 <small>pu · 对数刻度</small></h3>
+              <strong id="norm"></strong>
+            </div>
+            <canvas id="chart" aria-label="点击收敛曲线上的采样点，检查该步的雅可比矩阵"></canvas>
+            <div class="caption"><span id="note"></span><span class="dash"></span>阈值 10⁻¹⁰</div>
+            <div class="row split">
+              <h3>雅可比稀疏结构</h3>
+              <span id="size"></span>
+            </div>
+            <div class="matrix">
+              <canvas id="jac" aria-label="雅可比矩阵，触摸或悬停查看元素"></canvas>
+              <div class="blocks">
+                <div><i></i> H <code>∂P / ∂θ</code></div>
+                <div><i></i> N <code>∂P / ∂V</code></div>
+                <div><i></i> M <code>∂Q / ∂θ</code></div>
+                <div><i></i> L <code>∂Q / ∂V</code></div>
+                <div id="cell"></div>
+              </div>
+            </div>
+            <div id="events"></div>
+          </div>
+          <div id="empty" hidden>孤岛没有独立的平衡节点，无法开始迭代。</div>
+        </section>
+      </div>
+      <section class="card results">
+        <div class="tabs">
+          <button data-tab="bus">节点数据</button><button data-tab="line">支路潮流</button
+          ><button data-tab="trace">迭代记录</button>
+          <div class="push"></div>
+          <small>基准容量 100 MVA</small>
+        </div>
+        <div class="table"><table></table></div>
+      </section>
+      <footer>
+        IEEE 标准测试系统 · WSCC 9 / IEEE 14　<span>MATPOWER 8.1 算例　·　仅供教学</span>
+      </footer>
+    </main>
+    <dialog>
+      <div class="title">
+        <h2 data-icon="book">概念手册</h2>
+        <div class="push"></div>
+        <button id="close" aria-label="关闭" data-icon="close"></button>
+      </div>
+      <article>
+        <h3>从哪里开始？</h3>
+        <p>
+          先拖动负荷，观察最低电压和网损。再点“越限示例”，点击橙色事件，向后走一步，看看矩阵多了几行。左图始终显示最终工况，右侧回放求解过程。
+        </p>
+        <h3>节点导纳矩阵 · Ybus</h3>
+        <p>把每条支路的 π 型等值和节点并联导纳叠加起来，就能从电压算出注入电流。</p>
+        <code>I = Ybus V　　Sᵢ = Vᵢ conj(Iᵢ)</code>
+        <p>
+          设 y = 1/(r+jx)，总充电电纳为 b，首端实变比为 t。首端自导纳为 (y+jb/2)/t²，互导纳为
+          −y/t，末端自导纳为 y+jb/2。
+        </p>
+        <h3>平衡、PV 与 PQ</h3>
+        <p>平衡节点给定电压幅值和角度，PV 节点调无功保持电压，PQ 节点给定净有功和无功。</p>
+        <code>平衡 (|V|, θ)　 PV (P, |V|)　 PQ (P, Q)</code>
+        <p>
+          若 Qg = Q注入 + Q负荷 超出机组限制，固定 Qg 到对应边界，释放幅值变量。这就是 PV → PQ。
+        </p>
+        <h3>失配量</h3>
+        <p>比较指定注入和当前电压算出的注入，最大绝对偏差小于阈值才结束这一轮。</p>
+        <code>ΔS = S指定 − S计算　　ε = max(|ΔP|, |ΔQ|)</code>
+        <p>ΔP 取所有非平衡节点，ΔQ 只取 PQ 节点。切换类型后会新增方程，所以误差可能再次升高。</p>
+        <h3>雅可比矩阵</h3>
+        <p>用当前点的导数估计电压该改多少，相邻节点相互影响，因此矩阵中大部分格子为空。</p>
+        <code>J = ∂(P,Q)/∂(θ,|V|)　 J Δx = [ΔP; ΔQ]</code>
+        <p>每次把修正量加到状态上，再求新的失配量。相角用弧度求导，表格用度显示。</p>
+        <h3>N−1 断线</h3>
+        <p>一次退出一条支路，检查潮流如何重新分配，也可能得到孤岛或未收敛提示。</p>
+        <code>Y′ = Ybus − Y支路 k</code>
+        <p>这里仅做静态潮流，不判定热稳限额或系统安全。未收敛不能证明方程无解。</p>
+        <h3>如何读图</h3>
+        <p>
+          节点数字是编号，下方为电压标幺值（pu）。从橙、青到蓝表示电压升高。箭头和光点沿有功传输方向移动，线越粗，传输越多。悬停或点按节点和线路可看详情，橙色外圈标记转为
+          PQ 的机组。
+        </p>
+      </article>
+    </dialog>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

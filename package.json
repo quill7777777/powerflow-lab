@@ -1,0 +1,7 @@
+{
+  "name": "powerflow-lab",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node tests/check.js" },
+  "license": "MIT"
+}
